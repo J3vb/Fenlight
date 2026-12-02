@@ -52,6 +52,8 @@ class EgmPluginTests(unittest.TestCase):
 
     def test_codex_repo_marketplace_lists_the_plugin(self):
         market = load(ROOT / ".agents/plugins/marketplace.json")
+        self.assertEqual(market["name"], "fenlight")
+        self.assertEqual(market["interface"]["displayName"], "FenLight agent plugins")
         sources = {p["name"]: p["source"] for p in market["plugins"]}
         self.assertEqual(sources, {"egm": "./.agents/plugins/egm"})
         self.assertTrue((ROOT / sources["egm"] / ".codex-plugin/plugin.json").is_file())

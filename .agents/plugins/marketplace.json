@@ -1,7 +1,7 @@
 {
-  "name": "experiment-undead",
+  "name": "fenlight",
   "interface": {
-    "displayName": "Experiment Undead agent plugins"
+    "displayName": "FenLight agent plugins"
   },
   "plugins": [
     {
