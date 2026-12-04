@@ -63,3 +63,36 @@ func test_left_hand_holds_the_frag_at_full_cook_and_returns_to_the_grip() -> voi
 	var grip: Vector3 = view.weapon.transform * view.profile.left.wrist
 	assert_almost_eq(_left_hand(), grip, Vector3.ONE * 0.001, "left hand back on the grip")
 	assert_false(frag.visible)
+
+
+func test_right_wrist_stays_at_the_baked_rifle_grip_through_cook_and_recovery() -> void:
+	var baked: BakedWeaponView = view.weapon.baked_view
+	var source: int = baked.skeleton.find_bone("hand.R")
+	var shown: int = view.skeleton.find_bone("hand_R")
+	for cooking: bool in [true, false]:
+		player.grenades.cooking = cooking
+		for i: int in 35:
+			view._process(DT)
+			var expected: Transform3D = baked.skeleton.global_transform * baked.skeleton.get_bone_global_pose(source)
+			if view.mesh.visible:
+				var actual: Transform3D = view.skeleton.global_transform * view.skeleton.get_bone_global_pose(shown)
+				assert_almost_eq(actual.origin, expected.origin, Vector3.ONE * 0.002)
+				assert_true(actual.basis.orthonormalized().is_equal_approx(expected.basis.orthonormalized()))
+	assert_false(view.mesh.visible)
+
+
+func test_hitstop_at_cook_start_preserves_the_visible_arm_until_release() -> void:
+	var holder: WeaponHolder = player.weapons
+	var gun: Weapon = holder.current
+	var right: Node3D = gun.baked_view.model.find_child("arms_placeholder_R", true, false)
+	assert_true(right.is_visible_in_tree())
+	holder.hold(0.025)
+	player.grenades.cooking = true
+	view._process(DT)
+	assert_true(right.is_visible_in_tree(), "same visible wrist during hitstop")
+	assert_false(view.mesh.visible)
+	assert_eq(view.grenade_hold.weight, 0.0)
+	holder._process(0.03)
+	view._process(DT)
+	assert_true(view.mesh.visible)
+	assert_gt(view.grenade_hold.weight, 0.0)

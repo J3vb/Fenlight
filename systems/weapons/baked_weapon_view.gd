@@ -1,0 +1,152 @@
+## Plays the first-person baked rig on the owning weapon's physics clock. Shared animation resources are read-only.
+class_name BakedWeaponView
+extends Node3D
+
+const CLOTH: AudioStream = preload("res://assets/audio/reload.wav")
+const CUES: Dictionary[StringName, AudioStream] = {
+	&"equip_cloth": CLOTH,
+	&"inspect_cloth": CLOTH,
+	&"sleeve_move": CLOTH,
+	&"glove_shift": CLOTH,
+	&"grip_contact": preload("res://assets/audio/reload_shell_in.wav"),
+	&"prop_out": preload("res://assets/audio/reload_mag_out.wav"),
+	&"prop_seat": preload("res://assets/audio/reload_mag_in.wav"),
+	&"action_tick": preload("res://assets/audio/reload_bolt.wav"),
+}
+
+var weapon: Weapon
+var clip: StringName = &"idle"
+var pending_shot: bool = false
+var pose_held: bool = false
+var _seated: bool = false
+var _start_next: bool = true
+var _speed: float = 1.0
+var _hip: Transform3D
+var _ads: Transform3D
+var _camera_rest: Transform3D
+var _show_arms: bool = true
+var _forearms: PackedInt32Array = []
+var _wrists: PackedInt32Array = []
+var _held_bones: Array[Transform3D] = []
+var _held_root: Transform3D
+var _arm_meshes: Array[Node3D] = []
+@onready var presentation: Node3D = $Model/AR17/Presentation
+@onready var model: Node3D = $Model
+@onready var tree: AnimationTree = $AnimationTree
+@onready var playback: AnimationNodeStateMachinePlayback = tree.get(&"parameters/playback")
+@onready var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+@onready var camera_bone: int = skeleton.find_bone("camera")
+
+
+func bind(owner_weapon: Weapon) -> void:
+	weapon = owner_weapon
+	_held_bones.resize(skeleton.get_bone_count())
+	var mount: Node3D = model.find_child("ar17_first_person", true, false) as Node3D
+	_hip = (global_transform.affine_inverse() * mount.global_transform).affine_inverse()
+	_hip.origin -= weapon.data.hip_position
+	var dot: Node3D = model.find_child("ReticleMount", true, false) as Node3D
+	var aim_point: Vector3 = to_local(dot.global_position)
+	_ads = Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.28) - aim_point - weapon.data.ads_position)
+	_camera_rest = skeleton.get_bone_global_pose(camera_bone)
+	for arm: Node in model.find_children("arms_placeholder_*", "MeshInstance3D", true, false):
+		_arm_meshes.append(arm as Node3D)
+	for side: String in ["R", "L"]:
+		_forearms.append(skeleton.find_bone("forearm." + side))
+		_wrists.append(skeleton.find_bone("hand." + side))
+	place(0.0)
+
+
+func place(ads: float) -> void:
+	transform = _hip.interpolate_with(_ads, ads)
+
+
+func set_arms(shown: bool) -> void:
+	if shown == _show_arms:
+		return
+	_show_arms = shown
+	for arm: Node3D in _arm_meshes:
+		arm.visible = shown
+
+
+func wrist_pose(side: int) -> Transform3D:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(_wrists[side])
+
+
+## Aligns a shared cosmetic attachment to the animated wrist, retaining the shared arm's length.
+func worn_forearm(side: int, wrist_offset: Vector3) -> Transform3D:
+	var forearm: Transform3D = skeleton.get_bone_global_pose(_forearms[side])
+	var wrist: Vector3 = skeleton.get_bone_global_pose(_wrists[side]).origin
+	var axis: Vector3 = (wrist - forearm.origin).normalized()
+	var basis: Basis = forearm.basis.orthonormalized()
+	basis = Basis(Quaternion((basis * wrist_offset).normalized(), axis)) * basis
+	return skeleton.global_transform * Transform3D(basis, wrist - basis * wrist_offset)
+
+
+func camera_delta() -> Transform3D:
+	return _camera_rest.affine_inverse() * skeleton.get_bone_global_pose(camera_bone)
+
+
+func play(action: StringName, speed: float = 1.0) -> void:
+	pending_shot = false
+	_seated = false
+	_speed = speed
+	clip = action
+	_start_next = true
+
+
+func clip_length(action: StringName) -> float:
+	var node: AnimationNodeAnimation = (
+		(tree.tree_root as AnimationNodeStateMachine).get_node(action) as AnimationNodeAnimation
+	)
+	return tree.get_animation(node.animation).length
+
+
+func start_shot() -> void:
+	play(&"fire")
+	pending_shot = true
+
+
+func hold_pose(hold: bool) -> void:
+	pose_held = hold
+	if hold:
+		_held_root = presentation.transform
+		for i: int in _held_bones.size():
+			_held_bones[i] = skeleton.get_bone_pose(i)
+
+
+func advance(delta: float) -> void:
+	if _start_next:
+		_start_next = false
+		if clip == &"idle" and playback.is_playing():
+			playback.travel(clip)
+		else:
+			playback.start(clip, true)
+		tree.advance(0.0)
+	tree.advance(delta * _speed)
+	if pose_held:
+		presentation.transform = _held_root
+		for i: int in _held_bones.size():
+			skeleton.set_bone_pose(i, _held_bones[i])
+
+
+func animation_event(action: StringName, cue: StringName) -> void:
+	if not weapon.active or action != clip:
+		return
+	if cue == &"shot_commit":
+		if pending_shot and weapon.can_fire() and weapon.instance.ammo_in_mag > 0:
+			pending_shot = false
+			weapon.fire()
+	elif cue == &"reload_commit":
+		if weapon.is_reloading() and not _seated:
+			_seated = true
+			weapon.commit_magazine()
+	elif CUES.has(cue):
+		weapon.pose.play_mech(CUES[cue])
+
+
+func clip_finished(action: StringName) -> void:
+	if action != clip:
+		return
+	if action == &"reload" or action == &"reload_empty":
+		weapon.state = Weapon.State.IDLE
+	play(&"idle")

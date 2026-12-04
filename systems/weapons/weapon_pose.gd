@@ -108,7 +108,7 @@ func _update_pose(delta: float) -> void:
 		_play_cue(t)
 		pos += Vector3(-0.04, 0.075, -0.03) * motion.roll
 		rot += Vector3(0.3, 0.25, -0.45) * motion.roll
-	elif reloading:
+	elif reloading and not weapon.baked_view:
 		var dip: float = sin(_reload_t() * PI)
 		pos += Vector3(0.0, -0.12, 0.02) * dip
 		rot += Vector3(-0.5, 0.0, 0.6) * dip
@@ -121,6 +121,8 @@ func _update_pose(delta: float) -> void:
 		_cue_t = 0.0
 	weapon.position = weapon.position.lerp(pos, smooth)
 	weapon.rotation = weapon.rotation.lerp(rot, smooth)
+	if weapon.baked_view:
+		weapon.baked_view.place(weapon.ads_progress)
 	_pose_moving_parts()
 
 

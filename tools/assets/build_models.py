@@ -15,6 +15,7 @@ import importlib
 import json
 import os
 import sys
+from pathlib import Path
 
 import bpy
 
@@ -26,6 +27,7 @@ import door_models
 import finish
 import library_barriers
 import machine_models
+import pack_ar17_viewmodel
 import prop_models
 import throwable_models
 import town_buildings
@@ -251,6 +253,7 @@ OWN_BAKE = {
 }
 
 MODELS = {
+    "ar17_viewmodel": ("viewmodels/ar17.glb", pack_ar17_viewmodel.build),
     "wall_panel": ("kit/wall_panel.glb", build_wall_panel),
     "rifle_ar": ("weapons/rifle_ar.glb", gun("rifle_model")),
     "kestrel_smg": ("weapons/kestrel_smg.glb", gun("kestrel_model", "build_kestrel_smg")),
@@ -323,6 +326,9 @@ def main(argv: list) -> None:
             print(f"skipped {name}: run python {OWN_BAKE[name]}")
             continue
         rel_path, build = MODELS[name]
+        if build is pack_ar17_viewmodel.build:
+            build(Path(args.out) / rel_path)
+            continue
         reset_scene()
         bpy.context.scene["unfinished"] = name in UNFINISHED
         build()

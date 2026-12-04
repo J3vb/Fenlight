@@ -30,6 +30,8 @@ static func cancel(weapon: Weapon) -> void:
 	weapon._reload_timer = 0.0
 	weapon._empty_reload = false
 	weapon.pose.mech_audio.stop()
+	if weapon.baked_view:
+		weapon.baked_view.play(&"idle")
 
 
 static func tick(weapon: Weapon, delta: float) -> void:

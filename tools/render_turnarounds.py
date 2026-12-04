@@ -161,8 +161,8 @@ def import_model(path):
     bpy.ops.import_scene.gltf(filepath=str(path), disable_bone_shape=True)
     imported = list(bpy.context.selected_objects)
     for obj in imported:
-        if obj.type == "ARMATURE" and obj.animation_data:
-            obj.animation_data.action = None  # turnarounds show the rest pose, not the first clip
+        if obj.type == "ARMATURE" and obj.animation_data and path.parent.name != "viewmodels":
+            obj.animation_data.action = None  # A first-person rig shows its authored starting grip.
             for pbone in obj.pose.bones:
                 pbone.matrix_basis.identity()
     pivot = bpy.data.objects.new("TurntablePivot", None)
@@ -193,7 +193,8 @@ def render_model(path, directory, args):
     root, size, triangles = import_model(path)
     panels = []
     for _caption, degrees in turnarounds.VIEWS:
-        root.rotation_euler = (0, 0, math.radians(degrees))
+        facing = 180 if path.parent.name == "viewmodels" else 0
+        root.rotation_euler = (0, 0, math.radians(facing + degrees))
         scene.render.filepath = str(Path(directory) / f"{path.stem}_{degrees}.png")
         bpy.ops.render.render(write_still=True)
         panels.append(Image.open(scene.render.filepath).convert("RGB"))

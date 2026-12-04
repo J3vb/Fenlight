@@ -25,6 +25,9 @@ var _support_rest: Vector3 = Vector3.ZERO
 var _morph_index: int = -1
 var _markers: Array[Node3D] = []
 var _hand_rest: Array[Transform3D] = []
+var _forearms: PackedInt32Array = []
+var _wrist_offsets: PackedVector3Array = []
+var _has_worn_arms: bool = false
 var _gear: Array[Node3D] = []
 var _charm: Node3D
 var _mount: Node3D
@@ -43,6 +46,8 @@ func _ready() -> void:
 	_solver = PlayerArmPose.new(skeleton)
 	_left_hand = skeleton.find_bone("hand_L")
 	for side: String in ["R", "L"]:
+		_forearms.append(skeleton.find_bone("forearm_" + side))
+		_wrist_offsets.append(skeleton.get_bone_rest(skeleton.find_bone("hand_" + side)).origin)
 		_hand_rest.append(skeleton.get_bone_global_rest(skeleton.find_bone("hand_" + side)))
 		_markers.append(arms.find_child("GripIndexTip_" + side, true, false) as Node3D)
 		_markers.append(arms.find_child("GripThumbTip_" + side, true, false) as Node3D)
@@ -69,7 +74,7 @@ func bind_weapon(current: Weapon) -> void:
 		hide()
 		return
 	var viewmodel: Node3D = current.get_node("Viewmodel").get_child(0) as Node3D
-	_mount = viewmodel.get_node_or_null("CharmMount") as Node3D
+	_mount = viewmodel.find_child("CharmMount", true, false) as Node3D
 	for part: String in PLACEHOLDERS:
 		var placeholder: Node3D = viewmodel.find_child(part, true, false) as Node3D
 		if placeholder:
@@ -109,6 +114,8 @@ func _set_markers(index: int, grip: PlayerArmProfiles.Hand) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(weapon) and weapon.baked_view and weapon.baked_view.pose_held:
+		return
 	if thrower:
 		grenade_hold.step(thrower.cooking, delta, thrower.data.recover_time)
 	update_pose()
@@ -129,6 +136,17 @@ func update_pose() -> void:
 	visible = is_instance_valid(weapon) and profile != null and weapon.active and weapon.visible
 	if not visible or not is_visible_in_tree():
 		return
+	var use_shared: bool = not weapon.baked_view or grenade_hold.weight > 0.0
+	var was_shared: bool = mesh.visible
+	mesh.visible = use_shared
+	if weapon.baked_view:
+		weapon.baked_view.set_arms(not use_shared)
+	if not use_shared and not was_shared:
+		_place_worn_arms()
+		return
+	if weapon.baked_view and (grenade_hold.weight > 0.0 or _frag):
+		_match_baked_grip(0, profile.right)
+		_match_baked_grip(1, profile.left)
 	var pump_delta: Vector3 = weapon.to_local(_support.global_position) - _support_rest if _support else Vector3.ZERO
 	pump_delta += weapon.pose.reload_hand(profile.left.wrist + pump_delta)
 	var relax: float = weapon.pose.reload_relax()
@@ -138,9 +156,26 @@ func update_pose() -> void:
 		pump_delta += _hold_delta(profile.left.wrist + pump_delta)
 		relax = maxf(relax, grenade_hold.weight)
 	_solver.pose(profile, weapon.transform, pump_delta, weapon._sprint_progress, relax)
+	if not use_shared:
+		_place_worn_arms()
 	_place_frag()
 	if weapon.pose.motion and weapon.is_reloading() and not _warned_reach.has(weapon.data.id):
 		_check_reach()
+
+
+func _match_baked_grip(side: int, hand: PlayerArmProfiles.Hand) -> void:
+	var local_wrist: Transform3D = weapon.global_transform.affine_inverse() * weapon.baked_view.wrist_pose(side)
+	hand.wrist = local_wrist.origin
+	hand.rotation = local_wrist.basis.orthonormalized() * _hand_rest[side].basis.inverse()
+
+
+func _place_worn_arms() -> void:
+	if not _has_worn_arms:
+		return
+	var to_skeleton: Transform3D = skeleton.global_transform.affine_inverse()
+	for side: int in _forearms.size():
+		var target: Transform3D = weapon.baked_view.worn_forearm(side, _wrist_offsets[side])
+		skeleton.set_bone_global_pose(_forearms[side], to_skeleton * target)
 
 
 ## Weapon-local offset that takes the left wrist from its grip to the grenade hold spot.
@@ -191,6 +226,7 @@ func apply_look(look: CharacterLook) -> void:
 	for node: Node3D in _gear:
 		node.free()
 	_gear.clear()
+	_has_worn_arms = look.slots.has(&"vest") or look.slots.has(&"implant")
 	_charm = null
 	if look.slots.has(&"vest"):
 		_attach_cuffs(look.slots[&"vest"])

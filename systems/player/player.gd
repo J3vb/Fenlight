@@ -247,6 +247,8 @@ func apply_frame(frame: InputFrame, delta: float) -> void:
 	abilities.tick(frame)
 	var fov: float = weapons.get_ads_fov(camera_rig.base_fov)
 	camera_rig.update_feel(delta, is_crouching, is_sprinting, weapons.get_ads_progress(), fov, walk_speed)
+	if weapons.current and weapons.current.baked_view and not camera_rig.is_holding():
+		camera.transform *= weapons.current.baked_view.camera_delta()
 
 
 func _read_input(frame: InputFrame) -> void:

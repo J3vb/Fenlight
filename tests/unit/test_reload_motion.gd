@@ -4,7 +4,7 @@ extends GutTest
 const PLAYER: PackedScene = preload("res://systems/player/player.tscn")
 const CENTER: Vector3 = Vector3(0.0, -0.1, -0.2)
 const TOP: Vector3 = Vector3(0.0, -0.04, -0.2)
-const STARTERS: Array[StringName] = [&"rifle_ar", &"kestrel_smg", &"talon_dmr"]
+const STARTERS: Array[StringName] = [&"kestrel_smg", &"talon_dmr"]
 
 
 func _motion() -> ReloadMotion:
@@ -161,7 +161,7 @@ func _heard_during_reload(player: Player, seconds: float) -> Array[AudioStream]:
 
 
 func test_magazine_reload_plays_its_moves_instead_of_the_old_sound() -> void:
-	var player: Player = _player_with(&"rifle_ar")
+	var player: Player = _player_with(&"kestrel_smg")
 	var weapon: Weapon = player.weapons.current
 	weapon.instance.ammo_in_mag = 0
 	assert_true(weapon.start_reload())
@@ -196,7 +196,7 @@ func test_cancelled_reload_plays_no_later_moves() -> void:
 
 
 func test_sprint_cancel_eases_the_hand_back_to_its_grip() -> void:
-	var player: Player = _player_with(&"rifle_ar")
+	var player: Player = _player_with(&"kestrel_smg")
 	var weapon: Weapon = player.weapons.current
 	var view: PlayerArmView = player.weapons.arm_view
 	var hand: int = view.skeleton.find_bone("hand_L")

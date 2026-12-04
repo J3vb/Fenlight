@@ -14,6 +14,7 @@ enum State { IDLE, RELOADING }
 
 const BUFFER_TIME: float = 0.12
 
+var baked_view: BakedWeaponView
 var instance: WeaponInstance
 var data: WeaponData:
 	get:
@@ -59,9 +60,12 @@ func setup(p_instance: WeaponInstance, p_shooter: Player, p_camera: Camera3D) ->
 
 
 func _ready() -> void:
-	if data.viewmodel_scene:
+	if data.viewmodel_scene and (shooter == null or shooter.is_multiplayer_authority()):
 		var vm: Node = data.viewmodel_scene.instantiate()
 		_viewmodel_root.add_child(vm)
+		baked_view = vm as BakedWeaponView
+		if baked_view:
+			baked_view.bind(self)
 		pose.find_moving_parts(vm)
 	_spin_up.configure(data.spin_up_time, _viewmodel_root.find_child("SpinUpAudio", true, false) as AudioStreamPlayer)
 	pose.set_flash(false)
@@ -72,6 +76,9 @@ func _ready() -> void:
 
 
 func set_active(value: bool) -> void:
+	if baked_view:
+		RoundReload.cancel(self)
+		baked_view.play(&"draw" if value else &"idle")
 	active = value
 	visible = value
 	if not value:
@@ -102,7 +109,11 @@ func start_reload() -> bool:
 	if data.reload_per_round:
 		_reload_duration = RoundReload.duration(self)
 		_reload_timer = RoundReload.cycle_length(self)
-	if pose.motion == null:
+	if baked_view and not data.reload_per_round:
+		var action: StringName = &"reload_empty" if _empty_reload else &"reload"
+		var seconds: float = baked_view.clip_length(action)
+		baked_view.play(action, seconds / maxf(_reload_duration, 0.01))
+	elif pose.motion == null:
 		pose.play_mech(data.reload_sound)
 	if (
 		OwnerTraits.wants_cold_snap(item, _owns(), _empty_reload)
@@ -133,12 +144,14 @@ func tick(delta: float) -> void:
 	_tick_timers(delta)
 	if state == State.RELOADING and data.reload_per_round:
 		RoundReload.tick(self, delta)
-	elif state == State.RELOADING:
+	elif state == State.RELOADING and not baked_view:
 		_reload_timer -= delta
 		if _reload_timer <= 0.0:
 			_finish_reload()
 	_spin_up.tick(delta, trigger_held and can_fire() and instance.ammo_in_mag > 0)
 	_handle_trigger()
+	if baked_view and active:
+		baked_view.advance(delta)
 	_spin_up.tick(0.0, trigger_held and can_fire() and instance.ammo_in_mag > 0)
 	_trigger_was_held = trigger_held
 
@@ -169,28 +182,32 @@ func _handle_trigger() -> void:
 	if pressed_now:
 		_buffered = BUFFER_TIME
 	while _shot_timer <= 0.0:
-		var wants: bool = false
-		match data.fire_mode:
-			WeaponData.FireMode.AUTO:
-				wants = trigger_held
-			WeaponData.FireMode.SEMI:
-				wants = _buffered > 0.0
-			WeaponData.FireMode.BURST:
-				if _burst_left == 0 and _buffered > 0.0:
-					_burst_left = data.burst_count
-				wants = _burst_left > 0
-		if not wants or not can_fire():
+		if not _wants_shot() or not can_fire() or (baked_view and baked_view.pending_shot):
 			break
 		var fresh_press: bool = _buffered > 0.0
 		_buffered = 0.0
 		if instance.ammo_in_mag <= 0:
 			_dry_fire(fresh_press)
 			break
-		fire()
+		if baked_view:
+			baked_view.start_shot()
+		else:
+			fire()
 		_burst_left = maxi(_burst_left - 1, 0)
 		var extra: float = 0.12 if data.fire_mode == WeaponData.FireMode.BURST and _burst_left == 0 else 0.0
 		_shot_timer += _spin_up.scale_interval(data.get_fire_interval(), _shot_timer) * _stat(&"fire_interval") + extra
 	_shot_timer = maxf(_shot_timer, 0.0)
+
+
+func _wants_shot() -> bool:
+	match data.fire_mode:
+		WeaponData.FireMode.AUTO:
+			return trigger_held
+		WeaponData.FireMode.BURST:
+			if _burst_left == 0 and _buffered > 0.0:
+				_burst_left = data.burst_count
+			return _burst_left > 0
+	return _buffered > 0.0
 
 
 ## Holding the trigger on an empty gun clicks once, then stays quiet until the next press.
@@ -278,6 +295,8 @@ func _hit(result: Dictionary, origin: Vector3, direction: Vector3) -> void:
 
 
 func _on_fired() -> void:
+	if baked_view and baked_view.clip != &"fire":
+		baked_view.play(&"fire")
 	pose.on_fired()
 	if _fire_audio.stream:
 		_fire_audio.pitch_scale = randf_range(0.95, 1.05)  # cosmetic
@@ -290,6 +309,10 @@ func _on_traced(point: Vector3, normal: Vector3, kind: Impact.Kind) -> void:
 
 func _finish_reload() -> void:
 	state = State.IDLE
+	commit_magazine()
+
+
+func commit_magazine() -> void:
 	instance.charged = instance.refill_magazine() > 0 or instance.charged
 	_emit_ammo()
 
