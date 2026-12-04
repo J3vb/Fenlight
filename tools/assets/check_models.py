@@ -32,6 +32,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 BUDGETS = {
     "kit": (2_000, 4),
     "weapons": (30_000, 6),
+    "viewmodels": (45_000, 15),  # First-person gun, optic and both skinned arms.
     "zombies": (9_000, 8),
     "props": (2_000, 4),
     "dressing": (1_000, 4),
@@ -52,6 +53,12 @@ STATIC = {"kit", "props", "props_large", "dressing", "doors", "machines", "town"
 
 # Required node -> required ancestor (None = any). Code finds these by name.
 JOINTS = {
+    "ar17": {
+        "ar17_animation_rig": None,
+        "ar17_magazine_low": "ar17_animation_rig",
+        "ar17_muzzle_face_low": "ar17_animation_rig",
+        "ar17_hs510c_dot_low": "ar17_animation_rig",
+    },
     "frag": {},
     "rifle_ar": GUN_WITH_MAG,
     "kestrel_smg": GUN_WITH_MAG,
@@ -182,7 +189,7 @@ def check_origin(objects: list, folder: str) -> list:
         return []
     lo, hi = bounds(objects)
     centre = (lo + hi) / 2
-    if folder in ("weapons", "throwables"):
+    if folder in ("weapons", "throwables", "viewmodels"):
         inside = all(lo[i] - TOLERANCE <= 0.0 <= hi[i] + TOLERANCE for i in range(3))
         return [] if inside else [f"origin must sit inside the gun, bounds are {fmt(lo)} to {fmt(hi)}"]
     errors = []
@@ -195,9 +202,10 @@ def check_origin(objects: list, folder: str) -> list:
 
 
 def check_forward(nodes: dict, objects: list, folder: str) -> list:
-    if folder == "weapons" and "Muzzle" in nodes:
+    muzzle = nodes.get("ar17_muzzle_face_low") if folder == "viewmodels" else nodes.get("Muzzle")
+    if folder in ("weapons", "viewmodels") and muzzle:
         _lo, hi = bounds(objects)
-        tip = nodes["Muzzle"].matrix_world.translation.y
+        tip = muzzle.matrix_world.translation.y
         if tip < hi.y - 0.05 or tip <= 0.0:
             return [f"Muzzle (y {tip:.3f}) must be at the front of the gun (y {hi.y:.3f}); forward is Godot -Z"]
     return []

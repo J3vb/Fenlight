@@ -36,7 +36,7 @@ func test_flash_is_on_the_model_muzzle() -> void:
 
 
 func test_weapon_owns_one_pose_child_that_drives_the_viewmodel() -> void:
-	var weapon: Weapon = _gun()
+	var weapon: Weapon = _gun(KESTREL)
 	var poses: Array[Node] = weapon.find_children("*", "WeaponPose", false, false)
 	assert_eq(poses.size(), 1, "the weapon owns exactly one WeaponPose")
 	assert_eq(poses[0], weapon.pose)
@@ -56,7 +56,7 @@ func test_weapon_owns_one_pose_child_that_drives_the_viewmodel() -> void:
 
 
 func test_bolt_kicks_back_on_fire() -> void:
-	for path: String in [RIFLE, KESTREL, TALON, BASTION]:
+	for path: String in [KESTREL, TALON, BASTION]:
 		_check_bolt_kick(path)
 
 
@@ -86,7 +86,7 @@ func _check_bolt_kick(path: String) -> void:
 
 
 func test_magazine_drops_and_returns_on_reload() -> void:
-	for path: String in [RIFLE, KESTREL, TALON, BASTION]:
+	for path: String in [KESTREL, TALON, BASTION]:
 		_check_magazine_reload(path)
 
 
@@ -110,7 +110,7 @@ func _check_magazine_reload(path: String) -> void:
 
 
 func test_empty_reload_holds_the_bolt_open_then_resets() -> void:
-	for path: String in [RIFLE, KESTREL, TALON, BASTION]:
+	for path: String in [KESTREL, TALON, BASTION]:
 		var weapon: Weapon = _gun(path)
 		var bolt: Node3D = _part(weapon, "Bolt")
 		var rest: Vector3 = bolt.position
@@ -270,14 +270,14 @@ func test_flash_meshes_share_their_material_without_changing_each_weapon_size() 
 
 
 func test_long_guns_share_arm_geometry_and_materials() -> void:
-	var first: Node3D = _viewmodel("rifle")
+	var first: Node3D = _viewmodel("kestrel")
 	var sizes: Dictionary = {
 		"HandRight": Vector3(0.075, 0.09, 0.1),
 		"SleeveRight": Vector3(0.09, 0.09, 0.3),
 		"HandLeft": Vector3(0.09, 0.06, 0.11),
 		"SleeveLeft": Vector3(0.09, 0.09, 0.32),
 	}
-	for name: String in ["kestrel", "rifle", "shotgun", "talon"]:
+	for name: String in ["kestrel", "shotgun", "talon"]:
 		var scene: Node3D = _viewmodel(name)
 		for part: String in sizes:
 			var mesh: MeshInstance3D = scene.find_child(part, true, false) as MeshInstance3D
@@ -301,13 +301,6 @@ func test_shared_arm_scenes_preserve_weapon_specific_poses_and_pump_parenting() 
 			Vector3(0.04, -0.15, 0.325),
 			Vector3(-0.01, -0.035, -0.19),
 			Vector3(-0.12, -0.135, -0.04)
-		],
-		"rifle":
-		[
-			Vector3(0.015, -0.11, 0.135),
-			Vector3(0.04, -0.15, 0.325),
-			Vector3(-0.01, -0.035, -0.32),
-			Vector3(-0.12, -0.135, -0.15)
 		],
 		"talon":
 		[

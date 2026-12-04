@@ -10,6 +10,8 @@ Read the entries for the systems you touch, not the whole file.
 
 These win over the design docs (see `docs/design/README.md`).
 
+- **AR-17 animation:** Both variants use the approved 2.00 s reload (2.50 s empty), replacing 2.10/2.70 s. Ammo transfers at the seated frame. Other clips can restart at the existing gameplay cadence. [Animation workflow](WORKFLOW.md#ar-17-timing).
+
 - **v0.2 before the v0.1.0 tag:** the person played v0.1 solo (2026-11-19) and asked to start v0.2 on 2026-11-20, so roadmap rows that need F-11 may start once F-10 is Done. Game stage is Early Alpha. [ROADMAP](ROADMAP.md)
 - **Gun damage:** every gun deals balance-sheet damage x 0.57 (AR 60 -> 34), the prototype's scale, until a balance pass resets the TTK targets. [gun-roster](design/gun-roster.md)
 - **Prices:** doors and Serums use the design doc's base prices, not the balance sheet's provisional x2.5. Reforger 5000, refill 2500, Reforged wall ammo 4000 (sheet).

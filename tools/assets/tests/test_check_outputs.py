@@ -78,3 +78,14 @@ def test_every_made_tripo_model_has_a_file():
     assert made, "the Lantern Post stalls are made"
     for rel_path in made:
         assert os.path.isfile(os.path.join(check_outputs.REPO, "assets", "models", rel_path)), rel_path
+
+
+def test_authored_viewmodel_rebuilds_with_its_textures(tmp_path):
+    import pack_ar17_viewmodel as viewmodel
+
+    target = tmp_path / "viewmodels" / "ar17.glb"
+    viewmodel.build(target)
+    assert target.read_bytes() == viewmodel.OUTPUT.read_bytes()
+    model, _ = viewmodel.unpack(target.read_bytes())
+    for image in model["images"]:
+        assert (target.parent / image["uri"]).read_bytes() == (viewmodel.OUTPUT.parent / image["uri"]).read_bytes()

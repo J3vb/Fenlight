@@ -47,9 +47,9 @@ func _assert_grip_targets(holder: WeaponHolder, delta: Vector3 = Vector3.ZERO) -
 		assert_almost_eq(shoulder.distance_to(elbow), view.skeleton.get_bone_rest(forearm).origin.length(), .0001)
 
 
-func test_rifle_uses_the_imported_rig_and_hides_only_placeholder_hands() -> void:
+func test_kestrel_uses_the_imported_rig_and_hides_only_placeholder_hands() -> void:
 	var holder: WeaponHolder = _holder()
-	var weapon: Weapon = _give(holder)
+	var weapon: Weapon = _give(holder, &"kestrel_smg")
 	var view: PlayerArmView = holder.arm_view
 	assert_eq(view.weapon, weapon)
 	assert_true(view.is_visible_in_tree())
@@ -143,6 +143,7 @@ func test_remote_player_does_not_allocate_first_person_cosmetics() -> void:
 	add_child_autofree(player)
 	player.weapons.give(Content.weapon(&"rifle_ar"))
 	assert_null(player.weapons.arm_view)
+	assert_null(player.weapons.current.baked_view, "remote players use their world mesh")
 	assert_not_null(player.weapons.current, "server-authoritative weapon state still exists")
 
 

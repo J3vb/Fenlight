@@ -132,6 +132,14 @@ func _bind_arm_view() -> void:
 
 ## Mouse wheel, the 1/2/3 slot keys and the knife from one InputFrame.
 func handle_presses(frame: InputFrame) -> void:
+	if (
+		frame.has(InputFrame.INSPECT)
+		and current
+		and current.baked_view
+		and not is_swapping()
+		and not current.is_reloading()
+	):
+		current.baked_view.play(&"inspect")
 	if frame.has(InputFrame.MELEE):
 		swing()
 	if frame.has(InputFrame.NEXT_WEAPON):
@@ -203,6 +211,8 @@ func tick(delta: float) -> void:
 	_swap_left = maxf(_swap_left - delta, 0.0)
 	if current and not is_swapping():
 		current.tick(delta)
+	elif current and current.baked_view:
+		current.baked_view.advance(delta)
 
 
 func get_ads_progress() -> float:

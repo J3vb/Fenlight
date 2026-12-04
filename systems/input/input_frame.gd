@@ -22,6 +22,8 @@ const INTERACT_HELD: int = 1 << 14  ## Held down; INTERACT is the press.
 const LETHAL: int = 1 << 15  ## Held down: cooking a grenade.
 const FIELD_ABILITY: int = 1 << 16  ## Pressed this tick.
 
+const INSPECT: int = 1 << 17
+
 var tick: int = 0
 var move: Vector2 = Vector2.ZERO
 ## Look change in radians this tick (x = yaw, y = pitch, mouse-style signs).
