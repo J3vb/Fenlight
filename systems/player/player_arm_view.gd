@@ -135,9 +135,16 @@ func update_pose() -> void:
 	if not visible or not is_visible_in_tree():
 		return
 	var use_shared: bool = not weapon.baked_view or grenade_hold.weight > 0.0
+	var was_shared: bool = mesh.visible
 	mesh.visible = use_shared
 	if weapon.baked_view:
 		weapon.baked_view.set_arms(not use_shared)
+	if not use_shared and not was_shared:
+		_place_worn_arms()
+		return
+	if weapon.baked_view and (grenade_hold.weight > 0.0 or _frag):
+		_match_baked_grip(0, profile.right)
+		_match_baked_grip(1, profile.left)
 	var pump_delta: Vector3 = weapon.to_local(_support.global_position) - _support_rest if _support else Vector3.ZERO
 	pump_delta += weapon.pose.reload_hand(profile.left.wrist + pump_delta)
 	var relax: float = weapon.pose.reload_relax()
@@ -147,14 +154,26 @@ func update_pose() -> void:
 		pump_delta += _hold_delta(profile.left.wrist + pump_delta)
 		relax = maxf(relax, grenade_hold.weight)
 	_solver.pose(profile, weapon.transform, pump_delta, weapon._sprint_progress, relax)
-	if not use_shared and _has_worn_arms:
-		var to_skeleton: Transform3D = skeleton.global_transform.affine_inverse()
-		for side: int in _forearms.size():
-			var target: Transform3D = weapon.baked_view.worn_forearm(side, _wrist_offsets[side])
-			skeleton.set_bone_global_pose(_forearms[side], to_skeleton * target)
+	if not use_shared:
+		_place_worn_arms()
 	_place_frag()
 	if weapon.pose.motion and weapon.is_reloading() and not _warned_reach.has(weapon.data.id):
 		_check_reach()
+
+
+func _match_baked_grip(side: int, hand: PlayerArmProfiles.Hand) -> void:
+	var local_wrist: Transform3D = weapon.global_transform.affine_inverse() * weapon.baked_view.wrist_pose(side)
+	hand.wrist = local_wrist.origin
+	hand.rotation = local_wrist.basis.orthonormalized() * _hand_rest[side].basis.inverse()
+
+
+func _place_worn_arms() -> void:
+	if not _has_worn_arms:
+		return
+	var to_skeleton: Transform3D = skeleton.global_transform.affine_inverse()
+	for side: int in _forearms.size():
+		var target: Transform3D = weapon.baked_view.worn_forearm(side, _wrist_offsets[side])
+		skeleton.set_bone_global_pose(_forearms[side], to_skeleton * target)
 
 
 ## Weapon-local offset that takes the left wrist from its grip to the grenade hold spot.

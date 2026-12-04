@@ -87,5 +87,7 @@ def test_authored_viewmodel_rebuilds_with_its_textures(tmp_path):
     viewmodel.build(target)
     assert target.read_bytes() == viewmodel.OUTPUT.read_bytes()
     model, _ = viewmodel.unpack(target.read_bytes())
+    assert len(model["images"]) == 3
+    assert sum((target.parent / image["uri"]).stat().st_size for image in model["images"]) <= 16 * 1024 * 1024
     for image in model["images"]:
         assert (target.parent / image["uri"]).read_bytes() == (viewmodel.OUTPUT.parent / image["uri"]).read_bytes()

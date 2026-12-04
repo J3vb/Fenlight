@@ -236,6 +236,8 @@ func hold(seconds: float) -> void:
 	_hold_left = seconds
 	_held = current
 	_held.set_process(false)
+	if _held.baked_view:
+		_held.baked_view.hold_pose(true)
 
 
 func is_holding() -> bool:
@@ -245,6 +247,8 @@ func is_holding() -> bool:
 func _release_hold() -> void:
 	if is_instance_valid(_held):
 		_held.set_process(true)
+		if _held.baked_view:
+			_held.baked_view.hold_pose(false)
 	_held = null
 
 

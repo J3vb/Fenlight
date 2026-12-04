@@ -26,7 +26,11 @@ var _camera_rest: Transform3D
 var _show_arms: bool = true
 var _forearms: PackedInt32Array = []
 var _wrists: PackedInt32Array = []
+var _held_bones: Array[Transform3D] = []
+var _held_root: Transform3D
+var _hold_pose: bool = false
 var _arm_meshes: Array[Node3D] = []
+@onready var presentation: Node3D = $Model/AR17/Presentation
 @onready var model: Node3D = $Model
 @onready var tree: AnimationTree = $AnimationTree
 @onready var playback: AnimationNodeStateMachinePlayback = tree.get(&"parameters/playback")
@@ -36,6 +40,7 @@ var _arm_meshes: Array[Node3D] = []
 
 func bind(owner_weapon: Weapon) -> void:
 	weapon = owner_weapon
+	_held_bones.resize(skeleton.get_bone_count())
 	var mount: Node3D = model.find_child("ar17_first_person", true, false) as Node3D
 	_hip = (global_transform.affine_inverse() * mount.global_transform).affine_inverse()
 	_hip.origin -= weapon.data.hip_position
@@ -61,6 +66,10 @@ func set_arms(shown: bool) -> void:
 	_show_arms = shown
 	for arm: Node3D in _arm_meshes:
 		arm.visible = shown
+
+
+func wrist_pose(side: int) -> Transform3D:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(_wrists[side])
 
 
 ## Aligns a shared cosmetic attachment to the animated wrist, retaining the shared arm's length.
@@ -97,6 +106,14 @@ func start_shot() -> void:
 	pending_shot = true
 
 
+func hold_pose(hold: bool) -> void:
+	_hold_pose = hold
+	if hold:
+		_held_root = presentation.transform
+		for i: int in _held_bones.size():
+			_held_bones[i] = skeleton.get_bone_pose(i)
+
+
 func advance(delta: float) -> void:
 	if _start_next:
 		_start_next = false
@@ -106,6 +123,10 @@ func advance(delta: float) -> void:
 			playback.start(clip, true)
 		tree.advance(0.0)
 	tree.advance(delta * _speed)
+	if _hold_pose:
+		presentation.transform = _held_root
+		for i: int in _held_bones.size():
+			skeleton.set_bone_pose(i, _held_bones[i])
 
 
 func animation_event(action: StringName, cue: StringName) -> void:

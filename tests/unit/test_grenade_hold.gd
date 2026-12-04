@@ -63,3 +63,19 @@ func test_left_hand_holds_the_frag_at_full_cook_and_returns_to_the_grip() -> voi
 	var grip: Vector3 = view.weapon.transform * view.profile.left.wrist
 	assert_almost_eq(_left_hand(), grip, Vector3.ONE * 0.001, "left hand back on the grip")
 	assert_false(frag.visible)
+
+
+func test_right_wrist_stays_at_the_baked_rifle_grip_through_cook_and_recovery() -> void:
+	var baked: BakedWeaponView = view.weapon.baked_view
+	var source: int = baked.skeleton.find_bone("hand.R")
+	var shown: int = view.skeleton.find_bone("hand_R")
+	for cooking: bool in [true, false]:
+		player.grenades.cooking = cooking
+		for i: int in 35:
+			view._process(DT)
+			var expected: Transform3D = baked.skeleton.global_transform * baked.skeleton.get_bone_global_pose(source)
+			if view.mesh.visible:
+				var actual: Transform3D = view.skeleton.global_transform * view.skeleton.get_bone_global_pose(shown)
+				assert_almost_eq(actual.origin, expected.origin, Vector3.ONE * 0.002)
+				assert_true(actual.basis.orthonormalized().is_equal_approx(expected.basis.orthonormalized()))
+	assert_false(view.mesh.visible)

@@ -156,3 +156,21 @@ func test_limited_reserve_and_reload_speed_modifier_share_the_seat_event() -> vo
 	_step(player, 121)
 	assert_false(gun.is_reloading())
 	assert_eq(gun.instance.ammo_in_mag, 3)
+
+
+func test_hitstop_holds_the_visible_skeleton_while_the_shot_still_commits() -> void:
+	var player: Player = _player()
+	var gun: Weapon = player.weapons.current
+	_step(player, 1, InputFrame.INSPECT)
+	_step(player, 18)
+	var skel: Skeleton3D = gun.baked_view.skeleton
+	var wrist: int = skel.find_bone("hand.L")
+	var before: Transform3D = skel.get_bone_global_pose(wrist)
+	var count: int = gun.instance.ammo_in_mag
+	player.weapons.hold(0.025)
+	_step(player, 1, InputFrame.FIRE)
+	assert_eq(gun.instance.ammo_in_mag, count - 1)
+	assert_true(skel.get_bone_global_pose(wrist).is_equal_approx(before), "visible wrist stays frozen")
+	player.weapons._process(0.03)
+	_step(player, 1)
+	assert_false(skel.get_bone_global_pose(wrist).is_equal_approx(before), "baked arm resumes")

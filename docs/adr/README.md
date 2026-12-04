@@ -49,3 +49,4 @@ change it), **replaced** (see the newer record).
 | [0017](0017-tripo-models.md) | Models made in Tripo may go in assets/ | accepted |
 | [0019](0019-supplied-2d-menu-art.md) | Supplied painted art may go in assets/ui/ as menu backdrops | accepted |
 | [0020](0020-shared-weapon-surface-detail.md) | One shared surface tile for weapon finishes | proposed |
+| [0021](0021-ar17-first-person-geometry.md) | AR-17 first-person geometry budget | accepted |

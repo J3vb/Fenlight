@@ -95,9 +95,9 @@ func test_rifle_looks_are_instance_parameters_and_do_not_mutate_shared_materials
 	assert_eq(first.arm_view.mesh.get_active_material(0), material)
 
 
-func test_rifle_sway_ads_kick_and_reload_use_the_current_weapon_transform() -> void:
+func test_kestrel_sway_ads_kick_and_reload_use_the_current_weapon_transform() -> void:
 	var holder: WeaponHolder = _holder()
-	var weapon: Weapon = _give(holder)
+	var weapon: Weapon = _give(holder, &"kestrel_smg")
 	for aim: float in [0.0, 0.5, 1.0]:
 		weapon.ads_progress = aim
 		weapon._process(1.0)
@@ -231,8 +231,15 @@ func _assert_arm_update_preserves_weapon_motion(holder: WeaponHolder) -> void:
 	if not holder.arm_view.profile.support_part.is_empty():
 		var rest: Vector3 = weapon.pose._bolt.get_parent_node_3d().to_global(weapon.pose._bolt_rest)
 		pump = weapon.to_local(weapon.pose._bolt.global_position) - weapon.to_local(rest)
+	var baked_wrist: Transform3D = Transform3D.IDENTITY
+	if weapon.baked_view:
+		baked_wrist = weapon.baked_view.skeleton.get_bone_global_pose(weapon.baked_view.skeleton.find_bone("hand.L"))
 	holder.arm_view.update_pose()
-	_assert_grip_targets(holder, pump)
+	if weapon.baked_view:
+		var skel: Skeleton3D = weapon.baked_view.skeleton
+		assert_eq(skel.get_bone_global_pose(skel.find_bone("hand.L")), baked_wrist)
+	else:
+		_assert_grip_targets(holder, pump)
 	assert_eq(weapon.transform, transform, "arm IK cannot move the weapon")
 	if weapon.pose._bolt:
 		assert_eq(weapon.pose._bolt.position, bolt, "arm IK cannot move the bolt or pump")

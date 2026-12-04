@@ -1,11 +1,14 @@
 """Rebuild the approved AR-17 rig. Pass its artist GLB to refresh the source rig and 4K texture maps."""
 
 import gzip
+import io
 import json
 import shutil
 import struct
 import sys
 from pathlib import Path
+
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "sources" / "ar17_rig.glb.gz"
@@ -30,6 +33,17 @@ def glb(doc: dict, buffer: bytes) -> bytes:
     )
 
 
+def write_map(target: Path, data: bytes) -> None:
+    if target.stem.endswith("_base_color"):
+        target.write_bytes(data)
+        return
+    # Round data channels to the nearest four byte levels before VRAM compression.
+    # This preserves all 4096 texels per axis within ADR 0014's combined PNG size cap.
+    levels = [min(255, ((i + 2) // 4) * 4) for i in range(256)]
+    with Image.open(io.BytesIO(data)) as original:
+        original.convert("RGB").point(levels * 3).save(target, compress_level=6)
+
+
 def refresh(source: Path) -> None:
     doc, payload = unpack(source.read_bytes())
     views = doc["bufferViews"]
@@ -43,7 +57,7 @@ def refresh(source: Path) -> None:
         if i in images:
             image = images[i]
             image["uri"] = image["name"] + ".png"
-            (OUTPUT.parent / image["uri"]).write_bytes(data)
+            write_map(OUTPUT.parent / image["uri"], data)
         else:
             remap[i] = len(kept)
             buffer.extend(bytes(-len(buffer) % 4))
