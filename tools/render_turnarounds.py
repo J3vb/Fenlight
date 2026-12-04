@@ -161,8 +161,8 @@ def import_model(path):
     bpy.ops.import_scene.gltf(filepath=str(path), disable_bone_shape=True)
     imported = list(bpy.context.selected_objects)
     for obj in imported:
-        if obj.type == "ARMATURE" and obj.animation_data:
-            obj.animation_data.action = None  # turnarounds show the rest pose, not the first clip
+        if obj.type == "ARMATURE" and obj.animation_data and path.parent.name != "viewmodels":
+            obj.animation_data.action = None  # A first-person rig shows its authored starting grip.
             for pbone in obj.pose.bones:
                 pbone.matrix_basis.identity()
     pivot = bpy.data.objects.new("TurntablePivot", None)
