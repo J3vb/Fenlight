@@ -114,6 +114,8 @@ func _set_markers(index: int, grip: PlayerArmProfiles.Hand) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(weapon) and weapon.baked_view and weapon.baked_view.pose_held:
+		return
 	if thrower:
 		grenade_hold.step(thrower.cooking, delta, thrower.data.recover_time)
 	update_pose()

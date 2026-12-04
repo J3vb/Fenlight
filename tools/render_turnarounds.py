@@ -193,7 +193,8 @@ def render_model(path, directory, args):
     root, size, triangles = import_model(path)
     panels = []
     for _caption, degrees in turnarounds.VIEWS:
-        root.rotation_euler = (0, 0, math.radians(degrees))
+        facing = 180 if path.parent.name == "viewmodels" else 0
+        root.rotation_euler = (0, 0, math.radians(facing + degrees))
         scene.render.filepath = str(Path(directory) / f"{path.stem}_{degrees}.png")
         bpy.ops.render.render(write_still=True)
         panels.append(Image.open(scene.render.filepath).convert("RGB"))

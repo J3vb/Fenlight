@@ -17,6 +17,7 @@ const CUES: Dictionary[StringName, AudioStream] = {
 var weapon: Weapon
 var clip: StringName = &"idle"
 var pending_shot: bool = false
+var pose_held: bool = false
 var _seated: bool = false
 var _start_next: bool = true
 var _speed: float = 1.0
@@ -28,7 +29,6 @@ var _forearms: PackedInt32Array = []
 var _wrists: PackedInt32Array = []
 var _held_bones: Array[Transform3D] = []
 var _held_root: Transform3D
-var _hold_pose: bool = false
 var _arm_meshes: Array[Node3D] = []
 @onready var presentation: Node3D = $Model/AR17/Presentation
 @onready var model: Node3D = $Model
@@ -107,7 +107,7 @@ func start_shot() -> void:
 
 
 func hold_pose(hold: bool) -> void:
-	_hold_pose = hold
+	pose_held = hold
 	if hold:
 		_held_root = presentation.transform
 		for i: int in _held_bones.size():
@@ -123,7 +123,7 @@ func advance(delta: float) -> void:
 			playback.start(clip, true)
 		tree.advance(0.0)
 	tree.advance(delta * _speed)
-	if _hold_pose:
+	if pose_held:
 		presentation.transform = _held_root
 		for i: int in _held_bones.size():
 			skeleton.set_bone_pose(i, _held_bones[i])

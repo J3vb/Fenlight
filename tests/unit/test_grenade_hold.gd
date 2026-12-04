@@ -79,3 +79,20 @@ func test_right_wrist_stays_at_the_baked_rifle_grip_through_cook_and_recovery() 
 				assert_almost_eq(actual.origin, expected.origin, Vector3.ONE * 0.002)
 				assert_true(actual.basis.orthonormalized().is_equal_approx(expected.basis.orthonormalized()))
 	assert_false(view.mesh.visible)
+
+
+func test_hitstop_at_cook_start_preserves_the_visible_arm_until_release() -> void:
+	var holder: WeaponHolder = player.weapons
+	var gun: Weapon = holder.current
+	var right: Node3D = gun.baked_view.model.find_child("arms_placeholder_R", true, false)
+	assert_true(right.is_visible_in_tree())
+	holder.hold(0.025)
+	player.grenades.cooking = true
+	view._process(DT)
+	assert_true(right.is_visible_in_tree(), "same visible wrist during hitstop")
+	assert_false(view.mesh.visible)
+	assert_eq(view.grenade_hold.weight, 0.0)
+	holder._process(0.03)
+	view._process(DT)
+	assert_true(view.mesh.visible)
+	assert_gt(view.grenade_hold.weight, 0.0)
