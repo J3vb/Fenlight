@@ -2,10 +2,21 @@
 // Usage: node tools/assets/validate_gltf.mjs [folder]   (default: assets/models)
 // Fails on any validator error; warnings are printed but allowed.
 import { readFileSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFile, realpath } from "node:fs/promises";
+import { isAbsolute, join, relative, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import validator from "gltf-validator";
 
-const root = process.argv[2] ?? "assets/models";
+const root = await realpath(process.argv[2] ?? "assets/models");
+
+async function readResource(model, uri) {
+  const resource = await realpath(fileURLToPath(new URL(uri, pathToFileURL(model))));
+  const within = relative(root, resource);
+  if (within === ".." || within.startsWith(".." + sep) || isAbsolute(within)) {
+    throw new Error("Referenced resource is outside the model folder");
+  }
+  return readFile(resource);
+}
 
 function findGlbs(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -26,6 +37,7 @@ for (const file of files) {
   const report = await validator.validateBytes(new Uint8Array(readFileSync(file)), {
     uri: file,
     maxIssues: 50,
+    externalResourceFunction: (uri) => readResource(file, uri),
   });
   const { numErrors, numWarnings, messages } = report.issues;
   console.log(`${numErrors ? "FAIL" : "ok  "} ${relative(root, file)} (${numErrors} errors, ${numWarnings} warnings)`);
