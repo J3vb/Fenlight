@@ -98,6 +98,50 @@ func test_trigger_frame_uses_game_rate_and_transitions_to_empty_reload() -> void
 	assert_eq(view.clip, &"idle")
 
 
+func test_hip_pose_keeps_the_muzzle_and_sight_below_the_crosshair_for_both_variants() -> void:
+	for id: StringName in [&"rifle_ar", &"rifle_ar_reforged"]:
+		var player: Player = _player(id)
+		var gun: Weapon = player.weapons.current
+		_step(player, 30)
+		gun.pose.update(1.0)
+		# Let the skeleton apply its idle pose to the attached meshes.
+		await wait_process_frames(2)
+		var muzzle: Node3D = gun.baked_view.find_child("Muzzle", true, false)
+		var hood: MeshInstance3D = gun.baked_view.find_child("ar17_hs510c_hood_low", true, false)
+		var size: Vector2 = player.camera.get_viewport().get_visible_rect().size
+		var tip: Vector2 = player.camera.unproject_position(muzzle.global_position) / size
+		assert_between(tip.x, 0.50, 0.75, String(id) + " muzzle sits to the right of centre")
+		assert_between(tip.y, 0.53, 0.75, String(id) + " muzzle sits below the crosshair and stays in frame")
+		for corner: int in 8:
+			var point: Vector3 = hood.to_global(hood.get_aabb().get_endpoint(corner))
+			var screen: Vector2 = player.camera.unproject_position(point) / size
+			assert_between(screen.y, 0.54, 0.90, String(id) + " sight clears the central view and stays visible")
+
+
+func test_reload_and_inspect_ease_into_the_closeup_then_return_to_the_hip_pose() -> void:
+	var player: Player = _player()
+	var gun: Weapon = player.weapons.current
+	var view: BakedWeaponView = gun.baked_view
+	gun.pose.update(1.0)
+	var hip: Vector3 = view.position
+	for action: StringName in [&"reload", &"reload_empty", &"inspect"]:
+		gun.instance.ammo_in_mag = 0 if action == &"reload_empty" else 3
+		_step(player, 1, InputFrame.INSPECT if action == &"inspect" else InputFrame.RELOAD)
+		assert_eq(view.clip, action)
+		gun.pose.update(DT)
+		var entering: Vector3 = view.position
+		gun.pose.update(1.0)
+		var closeup: Vector3 = view.position
+		assert_gt(closeup.y - hip.y, 0.075, "raise the action clear of the ammo HUD")
+		assert_between(entering.y, hip.y + 0.001, closeup.y - 0.001, "blend into the closeup")
+		_step(player, 211)
+		assert_eq(view.clip, &"idle")
+		gun.pose.update(DT)
+		assert_between(view.position.y, hip.y + 0.001, closeup.y - 0.001, "blend back to hip")
+		gun.pose.update(1.0)
+		assert_almost_eq(view.position, hip, Vector3.ONE * 0.001)
+
+
 func test_ads_centers_the_dot_and_keeps_the_players_camera_and_one_visible_pair_of_arms() -> void:
 	var player: Player = _player()
 	var gun: Weapon = player.weapons.current

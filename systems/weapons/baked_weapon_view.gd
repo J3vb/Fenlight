@@ -14,6 +14,9 @@ const CUES: Dictionary[StringName, AudioStream] = {
 	&"action_tick": preload("res://assets/audio/reload_bolt.wav"),
 }
 
+## Local offset from the authored pose while the gun is held at the hip.
+@export var hip_offset: Vector3 = Vector3.ZERO
+
 var weapon: Weapon
 var clip: StringName = &"idle"
 var pending_shot: bool = false
@@ -21,6 +24,7 @@ var pose_held: bool = false
 var _seated: bool = false
 var _start_next: bool = true
 var _speed: float = 1.0
+var _hip_weight: float = 1.0
 var _hip: Transform3D
 var _ads: Transform3D
 var _camera_rest: Transform3D
@@ -53,11 +57,13 @@ func bind(owner_weapon: Weapon) -> void:
 	for side: String in ["R", "L"]:
 		_forearms.append(skeleton.find_bone("forearm." + side))
 		_wrists.append(skeleton.find_bone("hand." + side))
-	place(0.0)
+	place(0.0, 1.0)
 
 
-func place(ads: float) -> void:
-	transform = _hip.interpolate_with(_ads, ads)
+func place(ads: float, smoothing: float) -> void:
+	var closeup: bool = weapon.is_reloading() or clip == &"inspect"
+	_hip_weight = lerpf(_hip_weight, 0.0 if closeup else 1.0, smoothing)
+	transform = _hip.translated(hip_offset * _hip_weight).interpolate_with(_ads, ads)
 
 
 func set_arms(shown: bool) -> void:

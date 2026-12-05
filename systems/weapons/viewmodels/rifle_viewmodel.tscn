@@ -44,6 +44,7 @@ transitions = ["draw", "idle", SubResource("now"), "idle", "draw", SubResource("
 
 [node name="Viewmodel" type="Node3D"]
 script = ExtResource("script")
+hip_offset = Vector3(0.08, -0.105, 0.018)
 
 [node name="Model" parent="." instance=ExtResource("model")]
 
