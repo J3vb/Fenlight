@@ -4,7 +4,7 @@ extends MeshInstance3D
 
 @export var lens: MeshInstance3D
 var _plane: Plane
-var _outline: PackedVector2Array
+var _triangles: PackedVector2Array
 
 
 func _ready() -> void:
@@ -12,10 +12,8 @@ func _ready() -> void:
 	var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = surface[Mesh.ARRAY_NORMAL]
 	_plane = Plane(normals[0].normalized(), vertices[0])
-	var points: PackedVector2Array = []
-	for vertex: Vector3 in vertices:
-		points.append(Vector2(vertex.x, vertex.y))
-	_outline = Geometry2D.convex_hull(points)
+	for corner: Vector3 in lens.mesh.get_faces():
+		_triangles.append(Vector2(corner.x, corner.y))
 
 
 func align_to(camera: Camera3D) -> void:
@@ -25,8 +23,15 @@ func align_to(camera: Camera3D) -> void:
 	var to_lens: Transform3D = lens.global_transform.affine_inverse()
 	var direction: Vector3 = to_lens.basis * -PlayerCamera.aim_of(camera).z
 	var hit: Variant = _plane.intersects_ray(to_lens * camera.global_position, direction)
-	if hit == null or not Geometry2D.is_point_in_polygon(Vector2(hit.x, hit.y), _outline):
+	if hit == null or not _on_glass(Vector2(hit.x, hit.y)):
 		hide()
 		return
 	global_position = lens.to_global(hit)
 	show()
+
+
+func _on_glass(point: Vector2) -> bool:
+	for i: int in range(0, _triangles.size(), 3):
+		if Geometry2D.point_is_inside_triangle(point, _triangles[i], _triangles[i + 1], _triangles[i + 2]):
+			return true
+	return false
