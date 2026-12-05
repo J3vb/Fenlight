@@ -215,8 +215,9 @@ func test_ads_centers_the_dot_and_keeps_the_players_camera_and_one_visible_pair_
 func test_visible_dot_follows_the_gameplay_aim_through_animated_sway_and_camera_kick() -> void:
 	for id: StringName in [&"rifle_ar", &"rifle_ar_reforged"]:
 		var player: Player = _player(id)
+		await get_tree().physics_frame
 		var gun: Weapon = player.weapons.current
-		var dot: MeshInstance3D = gun.baked_view.find_child("Reticle", true, false)
+		var dot: ReflexReticle = gun.baked_view.find_child("Reticle", true, false) as ReflexReticle
 		gun.pose.update(1.0)
 		assert_false(dot.is_visible_in_tree(), "the aim ray misses the lens at the hip")
 		_step(player, 60, InputFrame.ADS)
@@ -229,6 +230,15 @@ func test_visible_dot_follows_the_gameplay_aim_through_animated_sway_and_camera_
 			var aim: Vector3 = -PlayerCamera.aim_of(player.camera).z
 			assert_true(dot.is_visible_in_tree(), "the ray passes through the raised sight")
 			assert_lt(rad_to_deg(aim.angle_to(line)), 0.01, "the rendered dot follows the shot axis")
+		var origin: Vector3 = player.camera.global_position
+		var sight_line: Vector3 = origin.direction_to(dot.global_position)
+		var spread: float = gun.get_current_spread()
+		watch_signals(gun)
+		_step(player, 1, InputFrame.ADS | InputFrame.FIRE)
+		assert_signal_emit_count(gun, "traced", 1, "the shot hit the wall in the match")
+		if get_signal_emit_count(gun, "traced") == 1:
+			var impact: Vector3 = get_signal_parameters(gun, "traced")[0]
+			assert_lte(rad_to_deg(sight_line.angle_to(origin.direction_to(impact))), spread + 0.01)
 
 
 func test_worn_cuffs_follow_the_animated_wrists_during_inspection() -> void:
