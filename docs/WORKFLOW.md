@@ -25,7 +25,9 @@ The approved source export lives in the art project's `weapons/ar17/export/`. Th
 
 [AR-17 in Halcyon Labs, including both camera poses and the reload](design/reviews/weapon-animation/ar17-match.jpg)
 
-Check the hip angle alongside the Rampart BR from the same match camera. Both rifles point straight ahead at rest. The AR-17's idle clip adds a small sway. Use the authored camera marker for the reload and inspect close-ups and the reticle mount for full aim.
+Check the hip angle alongside the Rampart BR from the same match camera. Both rifles point straight ahead at rest. The AR-17's idle clip adds a small sway. Use the authored camera angle for the reload and inspect close-ups. Rotate about the gripping-side shoulder so it stays planted as the hands bring the rifle into view. Check the finger pads on the foregrip, the carry and the seat. Verify the exchange clears the bottom of the match camera at the widest supported field of view. Use the reticle mount for full aim.
+
+[Both reloads and both inspect holds before and after the arm-pose correction](design/reviews/weapon-animation/ar17-supported-hold.jpg)
 
 [AR-17 and Rampart BR from the same doorway](design/reviews/weapon-animation/ar17-rampart.jpg)
 
