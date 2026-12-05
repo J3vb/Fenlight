@@ -2,6 +2,9 @@
 class_name BakedWeaponView
 extends Node3D
 
+# Unit-depth half extents of the 110° horizontal, 16:9 review frame.
+const HIP_HALF_WIDTH: float = tan(deg_to_rad(110.0) * 0.5)
+const HIP_HALF_HEIGHT: float = HIP_HALF_WIDTH * 9.0 / 16.0
 const CLOTH: AudioStream = preload("res://assets/audio/reload.wav")
 const CUES: Dictionary[StringName, AudioStream] = {
 	&"equip_cloth": CLOTH,
@@ -63,7 +66,17 @@ func bind(owner_weapon: Weapon) -> void:
 func place(ads: float, smoothing: float) -> void:
 	var closeup: bool = weapon.is_reloading() or clip == &"inspect"
 	_hip_weight = lerpf(_hip_weight, 0.0 if closeup else 1.0, smoothing)
-	transform = _hip.translated(hip_offset * _hip_weight).interpolate_with(_ads, ads)
+	transform = _hip.translated(_framed_hip_offset() * _hip_weight).interpolate_with(_ads, ads)
+
+
+func _framed_hip_offset() -> Vector3:
+	if not weapon.camera or not weapon.camera.is_inside_tree():
+		return hip_offset
+	var projection: Projection = weapon.camera.get_camera_projection()
+	# Keep the muzzle to the right and below centre even at the narrowest settings.
+	var width: float = clampf(1.0 / (projection.x.x * HIP_HALF_WIDTH), 0.40, 1.0)
+	var height: float = clampf(1.0 / (projection.y.y * HIP_HALF_HEIGHT), 0.65, 1.0)
+	return hip_offset * Vector3(width, height, height)
 
 
 func set_arms(shown: bool) -> void:

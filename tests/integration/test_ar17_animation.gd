@@ -5,12 +5,15 @@ const MATCH: PackedScene = preload("res://systems/game/game_session.tscn")
 const DT: float = 1.0 / 60.0
 
 
-func _player(id: StringName = &"rifle_ar") -> Player:
+func _player(id: StringName = &"rifle_ar", viewport: SubViewport = null) -> Player:
 	var session: GameSession = MATCH.instantiate()
 	session.profile_id = &""
 	session.rng_seed = 7
 	session.starting_loadout = [Content.weapon(&"pistol_service"), Content.weapon(id)]
-	add_child_autofree(session)
+	if viewport:
+		viewport.add_child(session)
+	else:
+		add_child_autofree(session)
 	var player: Player = session.get_players()[0]
 	player.set_physics_process(false)
 	_step(player, 37)
@@ -100,7 +103,10 @@ func test_trigger_frame_uses_game_rate_and_transitions_to_empty_reload() -> void
 
 func test_hip_pose_keeps_the_muzzle_and_sight_below_the_crosshair_for_both_variants() -> void:
 	for id: StringName in [&"rifle_ar", &"rifle_ar_reforged"]:
-		var player: Player = _player(id)
+		var viewport: SubViewport = SubViewport.new()
+		viewport.size = Vector2i(1280, 720)
+		add_child_autofree(viewport)
+		var player: Player = _player(id, viewport)
 		var gun: Weapon = player.weapons.current
 		_step(player, 30)
 		gun.pose.update(1.0)
@@ -108,20 +114,31 @@ func test_hip_pose_keeps_the_muzzle_and_sight_below_the_crosshair_for_both_varia
 		await wait_process_frames(2)
 		var muzzle: Node3D = gun.baked_view.find_child("Muzzle", true, false)
 		var hood: MeshInstance3D = gun.baked_view.find_child("ar17_hs510c_hood_low", true, false)
-		var size: Vector2 = player.camera.get_viewport().get_visible_rect().size
-		var tip: Vector2 = player.camera.unproject_position(muzzle.global_position) / size
-		assert_between(tip.x, 0.50, 0.75, String(id) + " muzzle sits to the right of centre")
-		assert_between(tip.y, 0.53, 0.75, String(id) + " muzzle sits below the crosshair and stays in frame")
-		for corner: int in 8:
-			var point: Vector3 = hood.to_global(hood.get_aabb().get_endpoint(corner))
-			var screen: Vector2 = player.camera.unproject_position(point) / size
-			assert_between(screen.y, 0.54, 0.90, String(id) + " sight clears the central view and stays visible")
+		for size: Vector2i in [Vector2i(960, 720), Vector2i(1280, 720), Vector2i(1680, 720)]:
+			viewport.size = size
+			for fov: float in [70.0, 110.0, 120.0]:
+				player.camera_rig._on_setting_changed(&"aim", &"fov", fov)
+				gun.pose.update(1.0)
+				_check_hip_framing(player.camera, muzzle, hood, "%s %s at %s degrees" % [id, size, fov])
+
+
+func _check_hip_framing(camera: Camera3D, muzzle: Node3D, hood: MeshInstance3D, label: String) -> void:
+	var size: Vector2 = camera.get_viewport().get_visible_rect().size
+	var tip: Vector2 = camera.unproject_position(muzzle.global_position) / size
+	assert_between(tip.x, 0.50, 0.75, label + " muzzle sits to the right of centre")
+	assert_between(tip.y, 0.53, 0.75, label + " muzzle sits below the crosshair and stays in frame")
+	for corner: int in 8:
+		var point: Vector3 = hood.to_global(hood.get_aabb().get_endpoint(corner))
+		var screen: Vector2 = camera.unproject_position(point) / size
+		assert_between(screen.x, 0.50, 0.99, label + " sight stays inside the right edge")
+		assert_between(screen.y, 0.54, 0.90, label + " sight clears the central view and stays visible")
 
 
 func test_reload_and_inspect_ease_into_the_closeup_then_return_to_the_hip_pose() -> void:
 	var player: Player = _player()
 	var gun: Weapon = player.weapons.current
 	var view: BakedWeaponView = gun.baked_view
+	player.camera_rig._on_setting_changed(&"aim", &"fov", 110.0)
 	gun.pose.update(1.0)
 	var hip: Vector3 = view.position
 	for action: StringName in [&"reload", &"reload_empty", &"inspect"]:
