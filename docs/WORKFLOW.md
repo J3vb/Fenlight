@@ -25,4 +25,8 @@ The approved source export lives in the art project's `weapons/ar17/export/`. Th
 
 [AR-17 in Halcyon Labs, including both camera poses and the reload](design/reviews/weapon-animation/ar17-match.jpg)
 
+At the default 110° horizontal FOV in Halcyon Labs, the AR-17 and arms cover 9.1% of the frame at rest. The Rampart BR and arms cover 12.0% from the same camera. Their silhouettes start 53% and 55% down the screen respectively. These measurements use the first-person render layer before the HUD is drawn.
+
+[AR-17 and Rampart BR from the same doorway](design/reviews/weapon-animation/ar17-rampart.jpg)
+
 For grenade handoffs, compare the controlling wrist on both rigs in camera space through the full transition. The old rifle grip moved the wrist when the shared grenade arms first appeared. The shared arms now sample both baked grips during the handoff. The local hitstop holds the displayed bones and presentation transform while method tracks continue to advance.
