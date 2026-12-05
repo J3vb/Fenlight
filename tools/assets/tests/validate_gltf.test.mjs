@@ -1,6 +1,6 @@
 // Run from the repo root: node --test tools/assets/tests/validate_gltf.test.mjs
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -61,10 +61,11 @@ test("a good copy next to a bad one still fails the run", () => {
   assert.match(result.stdout, /1\/2 models pass/);
 });
 
-test("an external texture must exist inside the validated folder", () => {
+test("an external texture must exist inside the validated folder", (context) => {
   const model = "assets/models/viewmodels/ar17.glb";
   const bytes = readFileSync(model);
   const dir = folderWith("ar17.glb", bytes);
+  context.after(() => rmSync(dir, { recursive: true, force: true }));
   const json = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
   const textures = json.images.map((image) => image.uri);
   assert.ok(textures.length > 0);
@@ -73,6 +74,7 @@ test("an external texture must exist inside the validated folder", () => {
     copyFileSync(join("assets/models/viewmodels", texture), join(dir, "kit", texture));
   }
   const outside = mkdtempSync(join(tmpdir(), "gltf-image-"));
+  context.after(() => rmSync(outside, { recursive: true, force: true }));
   const texture = textures[0];
   const image = join(outside, texture);
   copyFileSync(join("assets/models/viewmodels", texture), image);
