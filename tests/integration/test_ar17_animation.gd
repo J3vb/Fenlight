@@ -114,6 +114,9 @@ func test_hip_pose_keeps_the_muzzle_and_sight_below_the_crosshair_for_both_varia
 		await wait_process_frames(2)
 		var muzzle: Node3D = gun.baked_view.find_child("Muzzle", true, false)
 		var hood: MeshInstance3D = gun.baked_view.find_child("ar17_hs510c_hood_low", true, false)
+		var aim: Quaternion = player.camera.global_basis.orthonormalized().get_rotation_quaternion()
+		var barrel: Quaternion = muzzle.global_basis.orthonormalized().get_rotation_quaternion()
+		assert_lt(aim.angle_to(barrel), deg_to_rad(1.0), String(id) + " points straight ahead at the hip")
 		for size: Vector2i in [Vector2i(960, 720), Vector2i(1280, 720), Vector2i(1680, 720)]:
 			viewport.size = size
 			for fov: int in range(70, 121):
@@ -141,6 +144,7 @@ func test_reload_and_inspect_ease_into_the_closeup_then_return_to_the_hip_pose()
 	player.camera_rig._on_setting_changed(&"aim", &"fov", 110.0)
 	gun.pose.update(1.0)
 	var hip: Vector3 = view.position
+	var mount: Node3D = view.model.find_child("ar17_first_person", true, false)
 	for action: StringName in [&"reload", &"reload_empty", &"inspect"]:
 		gun.instance.ammo_in_mag = 0 if action == &"reload_empty" else 3
 		_step(player, 1, InputFrame.INSPECT if action == &"inspect" else InputFrame.RELOAD)
@@ -149,6 +153,9 @@ func test_reload_and_inspect_ease_into_the_closeup_then_return_to_the_hip_pose()
 		var entering: Vector3 = view.position
 		gun.pose.update(1.0)
 		var closeup: Vector3 = view.position
+		var gun_angle: Quaternion = gun.global_basis.orthonormalized().get_rotation_quaternion()
+		var mount_angle: Quaternion = mount.global_basis.orthonormalized().get_rotation_quaternion()
+		assert_lt(mount_angle.angle_to(gun_angle), deg_to_rad(0.1), "closeup uses the authored camera angle")
 		assert_gt(closeup.y - hip.y, 0.075, "raise the action clear of the ammo HUD")
 		assert_between(entering.y, hip.y + 0.001, closeup.y - 0.001, "blend into the closeup")
 		_step(player, 211)

@@ -66,7 +66,9 @@ func bind(owner_weapon: Weapon) -> void:
 func place(ads: float, smoothing: float) -> void:
 	var closeup: bool = weapon.is_reloading() or clip == &"inspect"
 	_hip_weight = lerpf(_hip_weight, 0.0 if closeup else 1.0, smoothing)
-	transform = _hip.translated(_framed_hip_offset() * _hip_weight).interpolate_with(_ads, ads)
+	var pose: Transform3D = _hip.translated(_framed_hip_offset() * _hip_weight)
+	pose.basis = _hip.basis.slerp(Basis.IDENTITY, _hip_weight)
+	transform = pose.interpolate_with(_ads, ads)
 
 
 func _framed_hip_offset() -> Vector3:
