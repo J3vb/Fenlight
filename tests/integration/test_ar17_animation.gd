@@ -114,6 +114,9 @@ func test_hip_pose_keeps_the_muzzle_and_sight_below_the_crosshair_for_both_varia
 		await wait_process_frames(2)
 		var muzzle: Node3D = gun.baked_view.find_child("Muzzle", true, false)
 		var hood: MeshInstance3D = gun.baked_view.find_child("ar17_hs510c_hood_low", true, false)
+		var aim: Quaternion = player.camera.global_basis.orthonormalized().get_rotation_quaternion()
+		var barrel: Quaternion = muzzle.global_basis.orthonormalized().get_rotation_quaternion()
+		assert_lt(aim.angle_to(barrel), deg_to_rad(1.0), String(id) + " points straight ahead at the hip")
 		for size: Vector2i in [Vector2i(960, 720), Vector2i(1280, 720), Vector2i(1680, 720)]:
 			viewport.size = size
 			for fov: int in range(70, 121):

@@ -103,7 +103,7 @@ Each says when to fix it.
 
 ## Provisional picks
 
-- Both AR-17 variants sit lower and to the right at the hip so the player can see the doorway at the crosshair. [Match comparison](design/reviews/weapon-animation/ar17-framing.jpg)
+- Both AR-17 variants point straight ahead like the Rampart BR at the hip. The low, right-hand hold clears the doorway. [Match comparison](design/reviews/weapon-animation/ar17-framing.jpg)
 
 Agent picks the person may change.
 

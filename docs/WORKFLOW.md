@@ -25,7 +25,7 @@ The approved source export lives in the art project's `weapons/ar17/export/`. Th
 
 [AR-17 in Halcyon Labs, including both camera poses and the reload](design/reviews/weapon-animation/ar17-match.jpg)
 
-At the default 110° horizontal FOV in Halcyon Labs, the AR-17 and arms cover 9.1% of the frame at rest. The Rampart BR and arms cover 12.0% from the same camera. Their silhouettes start 53% and 55% down the screen respectively. These measurements use the first-person render layer before the HUD is drawn.
+Check the hip angle alongside the Rampart BR from the same match camera. Both rifles point straight ahead at rest. The AR-17's idle clip adds a small sway. Use the authored camera marker for the reload and inspect close-ups and the reticle mount for full aim.
 
 [AR-17 and Rampart BR from the same doorway](design/reviews/weapon-animation/ar17-rampart.jpg)
 
