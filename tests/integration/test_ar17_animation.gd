@@ -166,6 +166,30 @@ func test_reload_and_inspect_ease_into_the_closeup_then_return_to_the_hip_pose()
 		assert_almost_eq(view.position, hip, Vector3.ONE * 0.001)
 
 
+func test_closeup_turn_covers_the_same_angle_at_different_render_rates() -> void:
+	var turn_at_30: float = 0.0
+	for rate: int in [30, 60, 120]:
+		var player: Player = _player()
+		var gun: Weapon = player.weapons.current
+		_step(player, 60)
+		gun.pose.update(1.0)
+		var hip: Quaternion = gun.baked_view.quaternion
+		_step(player, 1, InputFrame.INSPECT)
+		for frame: int in range(rate / 30):
+			gun.pose.update(1.0 / rate)
+		var turned: float = rad_to_deg(hip.angle_to(gun.baked_view.quaternion))
+		assert_between(turned, 0.5, 3.0, "ease into the closeup over the first 33 ms")
+		if rate == 30:
+			turn_at_30 = turned
+		assert_almost_eq(turned, turn_at_30, 0.02, "the rendered turn depends on elapsed time")
+		gun.pose.update(1.0)
+		var closeup: Quaternion = gun.baked_view.quaternion
+		_step(player, 211)
+		for frame: int in range(rate / 30):
+			gun.pose.update(1.0 / rate)
+		assert_almost_eq(rad_to_deg(closeup.angle_to(gun.baked_view.quaternion)), turn_at_30, 0.02)
+
+
 func test_ads_centers_the_dot_and_keeps_the_players_camera_and_one_visible_pair_of_arms() -> void:
 	var player: Player = _player()
 	var gun: Weapon = player.weapons.current
@@ -186,6 +210,25 @@ func test_ads_centers_the_dot_and_keeps_the_players_camera_and_one_visible_pair_
 	_step(player, 1, InputFrame.INSPECT)
 	_step(player, 210)
 	assert_eq(view.clip, &"idle")
+
+
+func test_visible_dot_follows_the_gameplay_aim_through_animated_sway_and_camera_kick() -> void:
+	for id: StringName in [&"rifle_ar", &"rifle_ar_reforged"]:
+		var player: Player = _player(id)
+		var gun: Weapon = player.weapons.current
+		var dot: MeshInstance3D = gun.baked_view.find_child("Reticle", true, false)
+		gun.pose.update(1.0)
+		assert_false(dot.is_visible_in_tree(), "the aim ray misses the lens at the hip")
+		_step(player, 60, InputFrame.ADS)
+		gun.pose.update(1.0)
+		for frame: int in 60:
+			_step(player, 1, InputFrame.ADS)
+			player.camera.rotate_x(deg_to_rad(0.75))
+			gun.pose.update(DT)
+			var line: Vector3 = player.camera.global_position.direction_to(dot.global_position)
+			var aim: Vector3 = -PlayerCamera.aim_of(player.camera).z
+			assert_true(dot.is_visible_in_tree(), "the ray passes through the raised sight")
+			assert_lt(rad_to_deg(aim.angle_to(line)), 0.01, "the rendered dot follows the shot axis")
 
 
 func test_worn_cuffs_follow_the_animated_wrists_during_inspection() -> void:

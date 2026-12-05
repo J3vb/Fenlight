@@ -122,7 +122,7 @@ func _update_pose(delta: float) -> void:
 	weapon.position = weapon.position.lerp(pos, smooth)
 	weapon.rotation = weapon.rotation.lerp(rot, smooth)
 	if weapon.baked_view:
-		weapon.baked_view.place(weapon.ads_progress, smooth)
+		weapon.baked_view.place(weapon.ads_progress, delta)
 	_pose_moving_parts()
 
 
