@@ -103,6 +103,8 @@ Each says when to fix it.
 
 ## Provisional picks
 
+- Both AR-17 variants sit lower and to the right at the hip so the player can see the doorway at the crosshair. [Match comparison](design/reviews/weapon-animation/ar17-framing.jpg)
+
 Agent picks the person may change.
 
 - **Early drops:** zombies drop loot at 5% in rounds 1-5 (then the 1.5% + 0.1%/round curve) and power-ups at 5% a kill, not 2.5%, so a solo run sees ~3 items and ~3 power-ups through round 5. Provisional, needs a play-test. [game-design](design/game-design.md)
