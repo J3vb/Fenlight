@@ -32,6 +32,7 @@ var _hip_progress: float = 1.0
 var _hip: Transform3D
 var _ads: Transform3D
 var _camera_rest: Transform3D
+var _shoulder: Vector3
 var _show_arms: bool = true
 var _forearms: PackedInt32Array = []
 var _wrists: PackedInt32Array = []
@@ -57,6 +58,8 @@ func bind(owner_weapon: Weapon) -> void:
 	var aim_point: Vector3 = to_local(dot.global_position)
 	_ads = Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.28) - aim_point - weapon.data.ads_position)
 	_camera_rest = skeleton.get_bone_global_pose(camera_bone)
+	var shoulder: int = skeleton.find_bone("upper_arm.R")
+	_shoulder = to_local(skeleton.to_global(skeleton.get_bone_global_rest(shoulder).origin))
 	for arm: Node in model.find_children("arms_placeholder_*", "MeshInstance3D", true, false):
 		_arm_meshes.append(arm as Node3D)
 	for side: String in ["R", "L"]:
@@ -69,8 +72,10 @@ func place(ads: float, delta: float) -> void:
 	var closeup: bool = weapon.is_reloading() or clip == &"inspect"
 	_hip_progress = move_toward(_hip_progress, 0.0 if closeup else 1.0, delta / CLOSEUP_BLEND_SECONDS)
 	var hip_weight: float = smoothstep(0.0, 1.0, _hip_progress)
-	var pose: Transform3D = _hip.translated(_framed_hip_offset() * hip_weight)
+	var pose: Transform3D = _hip.translated(_framed_hip_offset())
 	pose.basis = _hip.basis.slerp(Basis.IDENTITY, hip_weight)
+	# Turn the arms and rifle around the body-side shoulder throughout the close-up.
+	pose.origin += _shoulder - pose.basis * _shoulder
 	transform = pose.interpolate_with(_ads, ads)
 	_reticle.align_to(weapon.camera)
 

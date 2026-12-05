@@ -137,33 +137,61 @@ func _check_hip_framing(camera: Camera3D, muzzle: Node3D, hood: MeshInstance3D, 
 		assert_between(screen.y, 0.54, 0.90, label + " sight clears the central view and stays visible")
 
 
-func test_reload_and_inspect_ease_into_the_closeup_then_return_to_the_hip_pose() -> void:
+func test_reload_and_inspect_turn_about_the_shoulder_then_return_to_the_hip_pose() -> void:
 	var player: Player = _player()
 	var gun: Weapon = player.weapons.current
 	var view: BakedWeaponView = gun.baked_view
 	player.camera_rig._on_setting_changed(&"aim", &"fov", 110.0)
 	gun.pose.update(1.0)
-	var hip: Vector3 = view.position
+	var hip: Transform3D = view.transform
 	var mount: Node3D = view.model.find_child("ar17_first_person", true, false)
+	var joint: int = view.skeleton.find_bone("upper_arm.R")
+	var shoulder: Vector3 = gun.to_local(view.skeleton.to_global(view.skeleton.get_bone_global_pose(joint).origin))
 	for action: StringName in [&"reload", &"reload_empty", &"inspect"]:
 		gun.instance.ammo_in_mag = 0 if action == &"reload_empty" else 3
 		_step(player, 1, InputFrame.INSPECT if action == &"inspect" else InputFrame.RELOAD)
 		assert_eq(view.clip, action)
-		gun.pose.update(DT)
-		var entering: Vector3 = view.position
-		gun.pose.update(1.0)
-		var closeup: Vector3 = view.position
+		for frames: int in [1, 4, 10, 36, 48, 9]:
+			_step(player, frames)
+			gun.pose.update(frames * DT)
+			var position_in_gun: Vector3 = gun.to_local(
+				view.skeleton.to_global(view.skeleton.get_bone_global_pose(joint).origin)
+			)
+			assert_almost_eq(
+				position_in_gun, shoulder, Vector3.ONE * 0.001, String(action) + " keeps the shoulder planted"
+			)
 		var gun_angle: Quaternion = gun.global_basis.orthonormalized().get_rotation_quaternion()
 		var mount_angle: Quaternion = mount.global_basis.orthonormalized().get_rotation_quaternion()
 		assert_lt(mount_angle.angle_to(gun_angle), deg_to_rad(0.1), "closeup uses the authored camera angle")
-		assert_gt(closeup.y - hip.y, 0.075, "raise the action clear of the ammo HUD")
-		assert_between(entering.y, hip.y + 0.001, closeup.y - 0.001, "blend into the closeup")
-		_step(player, 211)
+		_step(player, 110)
 		assert_eq(view.clip, &"idle")
-		gun.pose.update(DT)
-		assert_between(view.position.y, hip.y + 0.001, closeup.y - 0.001, "blend back to hip")
 		gun.pose.update(1.0)
-		assert_almost_eq(view.position, hip, Vector3.ONE * 0.001)
+		assert_almost_eq(view.position, hip.origin, Vector3.ONE * 0.001)
+		assert_lt(view.quaternion.angle_to(hip.basis.get_rotation_quaternion()), deg_to_rad(0.1))
+
+
+func test_magazine_exchange_stays_below_the_player_camera_in_both_reloads() -> void:
+	var viewport: SubViewport = SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	add_child_autofree(viewport)
+	var player: Player = _player(&"rifle_ar", viewport)
+	var gun: Weapon = player.weapons.current
+	for count: int in [5, 0]:
+		gun.instance.ammo_in_mag = count
+		_step(player, 1, InputFrame.RELOAD)
+		_step(player, 49 if count else 61)
+		await wait_process_frames(2)
+		for fov: float in [70.0, 110.0, 120.0]:
+			player.camera_rig._on_setting_changed(&"aim", &"fov", fov)
+			gun.pose.update(1.0)
+			var top: float = INF
+			for suffix: String in ["", "_floorplate", "_top_prop", "_panel_l", "_panel_r"]:
+				var part: MeshInstance3D = gun.baked_view.find_child("ar17_magazine%s_low" % suffix, true, false)
+				for corner: int in 8:
+					var point: Vector3 = part.to_global(part.get_aabb().get_endpoint(corner))
+					top = minf(top, player.camera.unproject_position(point).y)
+			assert_gt(top, float(viewport.size.y), "the exchange stays below the frame")
+		_step(player, 155)
 
 
 func test_closeup_turn_covers_the_same_angle_at_different_render_rates() -> void:
