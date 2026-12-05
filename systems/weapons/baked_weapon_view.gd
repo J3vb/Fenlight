@@ -5,6 +5,7 @@ extends Node3D
 # Unit-depth half extents of the 110° horizontal, 16:9 review frame.
 const HIP_HALF_WIDTH: float = tan(deg_to_rad(110.0) * 0.5)
 const HIP_HALF_HEIGHT: float = HIP_HALF_WIDTH * 9.0 / 16.0
+const CLOSEUP_BLEND_SECONDS: float = 0.15
 const CLOTH: AudioStream = preload("res://assets/audio/reload.wav")
 const CUES: Dictionary[StringName, AudioStream] = {
 	&"equip_cloth": CLOTH,
@@ -27,7 +28,7 @@ var pose_held: bool = false
 var _seated: bool = false
 var _start_next: bool = true
 var _speed: float = 1.0
-var _hip_weight: float = 1.0
+var _hip_progress: float = 1.0
 var _hip: Transform3D
 var _ads: Transform3D
 var _camera_rest: Transform3D
@@ -43,6 +44,7 @@ var _arm_meshes: Array[Node3D] = []
 @onready var playback: AnimationNodeStateMachinePlayback = tree.get(&"parameters/playback")
 @onready var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 @onready var camera_bone: int = skeleton.find_bone("camera")
+@onready var _reticle: ReflexReticle = model.find_child("Reticle", true, false) as ReflexReticle
 
 
 func bind(owner_weapon: Weapon) -> void:
@@ -63,12 +65,14 @@ func bind(owner_weapon: Weapon) -> void:
 	place(0.0, 1.0)
 
 
-func place(ads: float, smoothing: float) -> void:
+func place(ads: float, delta: float) -> void:
 	var closeup: bool = weapon.is_reloading() or clip == &"inspect"
-	_hip_weight = lerpf(_hip_weight, 0.0 if closeup else 1.0, smoothing)
-	var pose: Transform3D = _hip.translated(_framed_hip_offset() * _hip_weight)
-	pose.basis = _hip.basis.slerp(Basis.IDENTITY, _hip_weight)
+	_hip_progress = move_toward(_hip_progress, 0.0 if closeup else 1.0, delta / CLOSEUP_BLEND_SECONDS)
+	var hip_weight: float = smoothstep(0.0, 1.0, _hip_progress)
+	var pose: Transform3D = _hip.translated(_framed_hip_offset() * hip_weight)
+	pose.basis = _hip.basis.slerp(Basis.IDENTITY, hip_weight)
 	transform = pose.interpolate_with(_ads, ads)
+	_reticle.align_to(weapon.camera)
 
 
 func _framed_hip_offset() -> Vector3:

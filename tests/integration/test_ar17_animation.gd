@@ -166,6 +166,30 @@ func test_reload_and_inspect_ease_into_the_closeup_then_return_to_the_hip_pose()
 		assert_almost_eq(view.position, hip, Vector3.ONE * 0.001)
 
 
+func test_closeup_turn_covers_the_same_angle_at_different_render_rates() -> void:
+	var turn_at_30: float = 0.0
+	for rate: int in [30, 60, 120]:
+		var player: Player = _player()
+		var gun: Weapon = player.weapons.current
+		_step(player, 60)
+		gun.pose.update(1.0)
+		var hip: Quaternion = gun.baked_view.quaternion
+		_step(player, 1, InputFrame.INSPECT)
+		for frame: int in range(rate / 30):
+			gun.pose.update(1.0 / rate)
+		var turned: float = rad_to_deg(hip.angle_to(gun.baked_view.quaternion))
+		assert_between(turned, 0.5, 3.0, "ease into the closeup over the first 33 ms")
+		if rate == 30:
+			turn_at_30 = turned
+		assert_almost_eq(turned, turn_at_30, 0.02, "the rendered turn depends on elapsed time")
+		gun.pose.update(1.0)
+		var closeup: Quaternion = gun.baked_view.quaternion
+		_step(player, 211)
+		for frame: int in range(rate / 30):
+			gun.pose.update(1.0 / rate)
+		assert_almost_eq(rad_to_deg(closeup.angle_to(gun.baked_view.quaternion)), turn_at_30, 0.02)
+
+
 func test_ads_centers_the_dot_and_keeps_the_players_camera_and_one_visible_pair_of_arms() -> void:
 	var player: Player = _player()
 	var gun: Weapon = player.weapons.current
@@ -186,6 +210,56 @@ func test_ads_centers_the_dot_and_keeps_the_players_camera_and_one_visible_pair_
 	_step(player, 1, InputFrame.INSPECT)
 	_step(player, 210)
 	assert_eq(view.clip, &"idle")
+
+
+func test_visible_dot_follows_the_gameplay_aim_through_animated_sway_and_camera_kick() -> void:
+	for id: StringName in [&"rifle_ar", &"rifle_ar_reforged"]:
+		var player: Player = _player(id)
+		await get_tree().physics_frame
+		var gun: Weapon = player.weapons.current
+		var dot: ReflexReticle = gun.baked_view.find_child("Reticle", true, false) as ReflexReticle
+		gun.pose.update(1.0)
+		assert_false(dot.is_visible_in_tree(), "the aim ray misses the lens at the hip")
+		_step(player, 60, InputFrame.ADS)
+		gun.pose.update(1.0)
+		var min_angle: float = INF
+		var max_angle: float = 0.0
+		for frame: int in 60:
+			_step(player, 1, InputFrame.ADS)
+			await get_tree().process_frame
+			player.camera.rotate_x(deg_to_rad(0.75 * sin(frame * 0.2)))
+			gun.pose.update(DT)
+			var line: Vector3 = player.camera.global_position.direction_to(dot.global_position)
+			var aim: Vector3 = -PlayerCamera.aim_of(player.camera).z
+			var lens_line: Vector3 = player.camera.global_position.direction_to(dot.lens.global_position)
+			var lens_angle: float = rad_to_deg(aim.angle_to(lens_line))
+			min_angle = minf(min_angle, lens_angle)
+			max_angle = maxf(max_angle, lens_angle)
+			assert_true(dot.is_visible_in_tree(), "the ray passes through the raised sight")
+			assert_lt(rad_to_deg(aim.angle_to(line)), 0.01, "the rendered dot follows the shot axis")
+		assert_gt(max_angle - min_angle, 0.3, "the glass moved relative to game aim")
+		var origin: Vector3 = player.camera.global_position
+		var sight_line: Vector3 = origin.direction_to(dot.global_position)
+		var spread: float = gun.get_current_spread()
+		watch_signals(gun)
+		_step(player, 1, InputFrame.ADS | InputFrame.FIRE)
+		assert_signal_emit_count(gun, "traced", 1, "the shot hit the wall in the match")
+		if get_signal_emit_count(gun, "traced") == 1:
+			var impact: Vector3 = get_signal_parameters(gun, "traced")[0]
+			assert_lte(rad_to_deg(sight_line.angle_to(origin.direction_to(impact))), spread + 0.01)
+
+
+func test_dot_disappears_at_the_concave_edge_of_the_glass() -> void:
+	var player: Player = _player()
+	var dot: ReflexReticle = player.weapons.current.baked_view.find_child("Reticle", true, false)
+	var camera: Camera3D = Camera3D.new()
+	add_child_autofree(camera)
+	# The right edge bends inward between the upper and lower portions of the glass.
+	for x: float in [0.01490, 0.015035]:
+		camera.global_position = dot.lens.to_global(Vector3(x, -0.001834, 0.2))
+		camera.look_at(dot.lens.to_global(Vector3(x, -0.001834, 0.0)))
+		dot.align_to(camera)
+		assert_eq(dot.visible, x < 0.015, "draw the dot only on the glass")
 
 
 func test_worn_cuffs_follow_the_animated_wrists_during_inspection() -> void:

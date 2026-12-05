@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://systems/weapons/viewmodels/sidearm_flash.tscn" id="flash"]
 [ext_resource type="Material" path="res://systems/weapons/viewmodels/reticle.tres" id="reticle"]
 [ext_resource type="QuadMesh" path="res://systems/weapons/viewmodels/reticle_quad.tres" id="quad"]
+[ext_resource type="Script" path="res://systems/weapons/viewmodels/reflex_reticle.gd" id="reflex"]
 
 [sub_resource type="AnimationNodeAnimation" id="draw"]
 animation = &"ar17_draw"
@@ -79,7 +80,9 @@ visible = false
 
 [node name="ReticleMount" type="Marker3D" parent="Model/AR17/Presentation/OriginalOrigin/ar17_animation_rig/Skeleton3D/gun_root/ar17_hs510c_dot_low"]
 
-[node name="Reticle" type="MeshInstance3D" parent="Model/AR17/Presentation/OriginalOrigin/ar17_animation_rig/Skeleton3D/gun_root/ar17_hs510c_dot_low/ReticleMount"]
+[node name="Reticle" type="MeshInstance3D" parent="Model/AR17/Presentation/OriginalOrigin/ar17_animation_rig/Skeleton3D/gun_root/ar17_hs510c_dot_low/ReticleMount" node_paths=PackedStringArray("lens")]
+script = ExtResource("reflex")
+lens = NodePath("../../../ar17_hs510c_window_low")
 cast_shadow = 0
 material_override = ExtResource("reticle")
 mesh = ExtResource("quad")
