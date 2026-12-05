@@ -116,7 +116,7 @@ func test_hip_pose_keeps_the_muzzle_and_sight_below_the_crosshair_for_both_varia
 		var hood: MeshInstance3D = gun.baked_view.find_child("ar17_hs510c_hood_low", true, false)
 		for size: Vector2i in [Vector2i(960, 720), Vector2i(1280, 720), Vector2i(1680, 720)]:
 			viewport.size = size
-			for fov: float in [70.0, 110.0, 120.0]:
+			for fov: int in range(70, 121):
 				player.camera_rig._on_setting_changed(&"aim", &"fov", fov)
 				gun.pose.update(1.0)
 				_check_hip_framing(player.camera, muzzle, hood, "%s %s at %s degrees" % [id, size, fov])

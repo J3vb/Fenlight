@@ -75,7 +75,7 @@ func _framed_hip_offset() -> Vector3:
 	var projection: Projection = weapon.camera.get_camera_projection()
 	# Keep the muzzle to the right and below centre even at the narrowest settings.
 	var width: float = clampf(1.0 / (projection.x.x * HIP_HALF_WIDTH), 0.40, 1.0)
-	var height: float = clampf(1.0 / (projection.y.y * HIP_HALF_HEIGHT), 0.65, 1.0)
+	var height: float = clampf(1.0 / (projection.y.y * HIP_HALF_HEIGHT), 0.70, 1.0)
 	return hip_offset * Vector3(width, height, height)
 
 
